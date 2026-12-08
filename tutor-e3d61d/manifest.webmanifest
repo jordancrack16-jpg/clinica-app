@@ -1,0 +1,1 @@
+{"name": "Tutor IA · Clinica Digital", "short_name": "Tutor IA", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#FBF7F1", "theme_color": "#73277C", "icons": [{"src": "../labmap/icons/pro-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "../labmap/icons/pro-512.png", "sizes": "512x512", "type": "image/png"}]}
