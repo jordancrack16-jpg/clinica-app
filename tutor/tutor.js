@@ -1,6 +1,9 @@
 /* Tutor IA Clinica Digital · chat + simulazione + banca domande. Config: window.TU = {api, code, ed:'12m'|'3m'} */
 (function () {
-  const TU = window.TU, D = window.LM_DATA || [], CAPS = window.LM_CAPS || [];
+  const TU = window.TU, PED = TU.subj === 'ped';
+  const D = PED ? (window.PM_TEMI || []).map(e => ({ num: e.id, nome: e.titolo, sigla: '', capitolo: e.cap, sinonimi: e.sinonimi, definizione: e.definizione,
+    _ctx: `[Tema ${e.id}] ${e.titolo}: ${e.definizione} Quadro: ${(e.quadro || []).join('; ')}. Condotta: ${(e.condotta || []).join('; ')}. Allarme: ${(e.rosso || []).join('; ')}. Perla: ${e.perla || ''}` })) : (window.LM_DATA || []);
+  const CAPS = PED ? [...new Set(D.map(e => e.capitolo))] : (window.LM_CAPS || []);
   const Q = (window.TU_Q || []).filter(q => TU.ed === '12m' || q.ds);
   const $ = s => document.querySelector(s), V = () => $('#view');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -9,6 +12,7 @@
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 2200); };
   const MODES = [['spiega', '💡', 'Spiegamelo facile', 'Es. "Non capisco la differenza tra citolisi e colestasi"'], ['interroga', '📝', 'Interrogami', 'Es. "Interrogami sugli elettroliti"'], ['caso', '🩺', 'Caso clinico', 'Es. "Dammi un caso di anemia"'], ['piano', '📅', 'Il mio piano', 'Es. "Ho l\'esame il 20 febbraio, studio 2 ore al giorno"']];
+  if (PED) { MODES[0][3] = 'Es. "Non capisco quando la febbre nel lattante è urgente"'; MODES[1][3] = 'Es. "Interrogami sulla bronchiolite"'; MODES[2][3] = 'Es. "Dammi un caso di gastroenterite con disidratazione"'; MODES.push(['genitori', '👨‍👩‍👧', 'Parla con i genitori', 'Es. "Sei la mamma di un bimbo di 2 anni con la febbre a 39"']); }
   let st = { mode: 'spiega', lang: LS('lang') || 'it', msgs: LS('msgs') || [], busy: false };
 
   // contesto: schede delle mappe citate nel messaggio
@@ -22,7 +26,7 @@
       for (const sy of e.sinonimi || []) if (norm(sy).length > 4 && t.includes(' ' + norm(sy) + ' ')) s += 2;
       if (s) hits.push([s, e]);
     }
-    return hits.sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, e]) =>
+    return hits.sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, e]) => e._ctx ||
       `[${e.num}] ${e.nome} (${e.sigla}): ${e.definizione || ''} Intervalli: ${(e.intervalli || []).map(i => i.gruppo + ' ' + i.valore).join('; ')}. Aumenta: ${(e.aumenta || []).join(', ')}. Diminuisce: ${(e.diminuisce || []).join(', ')}. Come si legge: ${e.come_si_legge || ''} Attenzione: ${e.attenzione || ''} Perla: ${e.perla || ''}`).join('\n');
   }
 
@@ -31,7 +35,7 @@
     st.msgs.push({ role: 'user', content: text, mode: st.mode }); st.busy = true; renderChat();
     const ctx = context(text + ' ' + st.msgs.slice(-4).map(m => m.content).join(' '));
     try {
-      const r = await fetch(TU.api + '/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: TU.code, mode: st.mode, lang: st.lang, errors: LS('err') || [], context: ctx, today: new Date().toISOString(), messages: st.msgs.slice(-12).map(m => ({ role: m.role, content: m.content })) }) });
+      const r = await fetch(TU.api + '/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subj: TU.subj || 'lab', code: TU.code, mode: st.mode, lang: st.lang, errors: LS('err') || [], context: ctx, today: new Date().toISOString(), messages: st.msgs.slice(-12).map(m => ({ role: m.role, content: m.content })) }) });
       const j = await r.json();
       let rep = j.reply || j.error || 'Errore, riprova.';
       const errs = [...rep.matchAll(/ERRORE:\s*(.+)/g)].map(m => m[1].trim());
@@ -46,7 +50,7 @@
     const m = MODES.find(x => x[0] === st.mode);
     V().innerHTML = `<div class="tu-modes">${MODES.map(([k, i, l]) => `<button class="chip ${k === st.mode ? 'on' : ''}" onclick="tuMode('${k}')">${i} ${l}</button>`).join('')}</div>
     <div class="tu-bar"><label class="tu-en"><input type="checkbox" ${st.lang === 'en' ? 'checked' : ''} onchange="tuLang(this.checked)"> 🇬🇧 Inglese medico</label><button class="tu-link" onclick="tuClear()">🗑 Nuova chat</button></div>
-    <div class="tu-chat" id="chat">${st.msgs.length ? '' : `<div class="tu-hello"><div class="tu-av">CD</div><b>Ciao! Sono il tuo Tutor IA 👋</b><p>Conosco le 150 mappe degli esami di laboratorio. Scegli una modalità e scrivimi come su WhatsApp.</p><p class="tu-ex">${esc(m[3])}</p></div>`}
+    <div class="tu-chat" id="chat">${st.msgs.length ? '' : `<div class="tu-hello"><div class="tu-av">CD</div><b>Ciao! Sono il tuo Tutor IA 👋</b><p>${PED ? 'Conosco i 40 temi del Manuale Clinico di Pediatria.' : 'Conosco le 150 mappe degli esami di laboratorio.'} Scegli una modalità e scrivimi come su WhatsApp.</p><p class="tu-ex">${esc(m[3])}</p></div>`}
     ${st.msgs.map(x => `<div class="tu-msg ${x.role === 'user' ? 'me' : 'ai'}">${md(x.content)}</div>`).join('')}${st.busy ? '<div class="tu-msg ai tu-dots"><i></i><i></i><i></i></div>' : ''}</div>
     <form class="tu-in" onsubmit="event.preventDefault();tuSend()"><textarea id="tx" rows="1" placeholder="Scrivi la tua domanda…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();tuSend()}"></textarea><button ${st.busy ? 'disabled' : ''}>➤</button></form>
     <p class="tu-fine">Assistente educativo basato sull’IA: può sbagliare. Solo casi fittizi, mai dati di pazienti reali.</p>`;
@@ -102,7 +106,7 @@
 
   function renderInfo() {
     setTab('info');
-    V().innerHTML = `<h2 class="tu-h">ℹ️ Il tuo Tutor</h2><div class="card"><b>Tutor IA Clinica Digital · ${TU.ed === '12m' ? '12 mesi' : '3 mesi'}</b><p class="tu-p">Le 4 modalità: 💡 Spiegamelo facile · 📝 Interrogami · 🩺 Caso clinico · 📅 Il mio piano. Attiva 🇬🇧 per esercitarti in inglese medico. Il tutor ricorda gli argomenti in cui sbagli e te li ripropone.</p>
+    V().innerHTML = `<h2 class="tu-h">ℹ️ Il tuo Tutor</h2><div class="card"><b>Tutor IA ${PED ? 'di Pediatria' : 'Clinica Digital'} · ${TU.ed === '12m' ? '12 mesi' : '3 mesi'}</b><p class="tu-p">Le modalità: 💡 Spiegamelo facile · 📝 Interrogami · 🩺 Caso clinico · 📅 Il mio piano${PED ? ' · 👨‍👩‍👧 Parla con i genitori' : ''}. Attiva 🇬🇧 per esercitarti in inglese medico. Il tutor ricorda gli argomenti in cui sbagli e te li ripropone.</p>
     <p class="tu-p"><b>Installa sul telefono:</b> nel browser tocca “Condividi” → “Aggiungi a schermata Home” (iPhone) o il menu ⋮ → “Installa app” (Android).</p></div>
     <div class="card"><b>I tuoi bonus in PDF</b><p class="tu-p">Li trovi nella tua area clienti Kivora, insieme a questo link.</p><a class="btn alt" href="https://kivoraclub.online/login?lang=it" target="_blank">Apri l’area clienti</a></div>
     <p class="tu-fine">Clinica Digital · Digital Kallvex, Lima (Perù) · emilly.support@gmail.com<br>Assistente educativo: può sbagliare. Non sostituisce docenti, linee guida né il giudizio clinico.</p>`;

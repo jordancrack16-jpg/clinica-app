@@ -1,0 +1,11 @@
+:root{--brand:#C2336F;--brand2:#d8578b}
+html.dark{--brand:#e27aa4;--brand2:#f0a1c1}
+html.dark .top{background:#33182a}
+.zoom.on{display:block}
+.two .btn{margin:0}
+.card h3{font-size:18px;margin:14px 0 6px}.card h3:first-child{margin-top:0}
+.card ul{margin:6px 0 4px;padding-left:20px}.card li{margin:3px 0}
+.l-yel{background:var(--yelbg);color:var(--yel)}.l-yel i{background:var(--yel)}
+.map img{margin:8px 0}
+.tile img{display:block}
+select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
