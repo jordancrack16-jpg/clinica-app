@@ -1,0 +1,1 @@
+{"name": "風濕免疫 AI 導師", "short_name": "風濕免疫 AI 導師", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#FBF7F1", "theme_color": "#6B3FA0", "icons": [{"src": "../rheumamap/icons/tutor-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "../rheumamap/icons/tutor-512.png", "sizes": "512x512", "type": "image/png"}]}
